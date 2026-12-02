@@ -23,7 +23,7 @@
   <label>줄 간격<select name="lh" data-num><option value="12">넓게 (5, 6세)</option><option value="10" selected>보통 (7세, 1학년)</option><option value="8">좁게 (2학년 이상)</option></select></label>
  </div>
  <div class="row" id="rc">
-  <label>카드 모양<select name="fold"><option value="fold">접는 카드 (A4 한 장, 두 번 접기)</option><option value="four">작은 카드 4장 (오려서 반 친구에게)</option></select></label>
+  <label>카드 모양<select name="fold"><option value="fold">접는 카드 (A4 한 장, 두 번 접기)</option><option value="four">작은 카드 4장 (오려서 반 친구에게)</option><option value="tag">구디백 이름표 8장 (오려서 끈 달기)</option></select></label>
   <label>앞면 그림<select name="pic"><option value="tree">크리스마스 트리</option><option value="snowman">눈사람</option><option value="gift">선물 상자</option><option value="sock">크리스마스 양말</option><option value="mix">여러 그림 섞기</option><option value="draw">빈 칸 (아이가 그려요)</option></select></label>
   <label>문구 예시<select id="cex"><option value="">고르면 아래 칸에 들어가요</option><option value="t">선생님께</option><option value="f">친구에게</option><option value="g">할머니 할아버지께</option><option value="p">엄마 아빠께</option></select></label>
  </div>
@@ -174,6 +174,16 @@ function fourPage(o, t, list, k0) {
   };
   return `<div class="cq four">${list.map(cell).join('')}<i class="fl h cut"></i><i class="fl v cut"></i><span class="fln">✂ 오리는 선</span></div>`;
 }
+// 구디백 이름표: 한 장에 8개(2×4), 왼쪽 위 구멍 자리에 끈을 꿰요
+function tagPage(o, t, list, k0) {
+  const box = `<svg class="cfr" viewBox="0 0 92 65.5"><rect x="2" y="2" width="88" height="61.5" rx="4" fill="none" stroke="${t.a}" stroke-width=".5"/><circle cx="9" cy="9" r="2.6" fill="none" stroke="#999" stroke-width=".35" stroke-dasharray="1 .8"/></svg>`;
+  const who = (v) => v ? `<b>${esc(v)}</b>` : '<u></u>';
+  const cell = (name, i) => {
+    const k = k0 === 'mix' ? PICS[i % 4] : k0;
+    return `<div class="cp">${box}<div class="tg"><div class="tgp">${picSvg(k, t)}</div><div class="tgt">${mc(t, 6)}<div class="tgl"><span style="color:${t.a}">To.</span>${who(name)}</div><div class="tgl"><span style="color:${t.a}">From.</span>${who(o.from)}</div></div></div></div>`;
+  };
+  return `<div class="cq tag">${list.map(cell).join('')}<i class="fl v cut"></i>${[25, 50, 75].map((p) => `<i class="fl h cut" style="top:${p}%"></i>`).join('')}<span class="fln">✂ 오리는 선</span></div>`;
+}
 WS.init({
   setup(f) {
     const cex = f.querySelector('#cex');
@@ -206,7 +216,10 @@ WS.init({
     f.querySelector('#lfrom').hidden = k === 'reply';
     f.to.placeholder = k === 'santa' ? '예) 산타 할아버지' : k === 'card' ? '예) 선생님, 지우, 하은' : '예) 하늘';
     f.querySelector('#lto').firstChild.textContent = k === 'reply' ? '받는 아이 이름' : k === 'card' ? '받는 사람 (여러 명은 쉼표로, 한 명에 한 장)' : '받는 사람';
-    f.ink.parentElement.hidden = k === 'reply';
+    const tag = k === 'card' && f.fold.value === 'tag';
+    f.ink.parentElement.hidden = k === 'reply' || tag;
+    f.text.closest('.row').hidden = tag;
+    f.querySelector('#cex').parentElement.hidden = tag;
     if (f.dataset.k && f.dataset.k !== k) f.ink.value = (k === 'santa' || k === 'card') ? 'faint' : 'pen';
     f.dataset.k = k;
   },
@@ -223,6 +236,11 @@ WS.init({
         const all = names.length ? names : ['', '', '', ''];
         while (all.length % 4) all.push('');
         pages = WS.chunk(all, 4).map((g) => wrap(fourPage(o, t, g, o.pic)));
+      } else if (o.fold === 'tag') {
+        // 이름이 없으면 빈 이름표 8개, 있으면 8명씩 한 쪽
+        const all = names.length ? names : Array(8).fill('');
+        while (all.length % 8) all.push('');
+        pages = WS.chunk(all, 8).map((g) => wrap(tagPage(o, t, g, o.pic)));
       } else {
         pages = list.map((n, i) => wrap(foldPage(o, t, n, o.pic === 'mix' ? PICS[i % 4] : o.pic)));
       }
@@ -292,6 +310,16 @@ WS.init({
 .c4p{flex:none;height:48mm;display:flex;justify-content:center;margin:1mm 0 2mm;overflow:hidden}
 .c4p .cpic{width:48mm;height:48mm;flex:none}
 .c4p .cdraw{flex:none;height:48mm}
+.cq.tag{grid-template-rows:repeat(4,minmax(0,1fr))}
+.tg{position:absolute;inset:5mm 6mm 5mm 13mm;display:flex;align-items:center;gap:3mm}
+.tgp{flex:0 0 34mm;height:100%;display:flex;align-items:center;justify-content:center}
+.tgp .cpic{width:34mm;height:34mm;flex:none}
+.tgp .cdraw{flex:none;height:42mm}
+.tgt{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2.5mm}
+.tgl{display:flex;align-items:flex-end;gap:1.5mm;font-family:Jua,sans-serif;font-size:13pt;white-space:nowrap;overflow:hidden;border-bottom:.3mm solid #ccc;padding-bottom:.5mm}
+.tgl span{font-size:10pt;flex:0 0 auto}
+.tgl b{font-weight:400}
+.tgl u{display:inline-block;height:1em}
 .fl{position:absolute;border:0 dashed #aaa}
 .fl.h{left:0;right:0;top:50%;border-top-width:.3mm}
 .fl.v{top:0;bottom:0;left:50%;border-left-width:.3mm}
@@ -308,7 +336,7 @@ WS.init({
 <li><b>예쁜 편지지</b>: 크리스마스, 눈 결정, 하트, 꽃 테두리 중에서 골라 생일 편지, 선생님께 감사 편지, 할머니 할아버지께 보내는 편지로 씁니다.</li>
 </ul>
 <h3>크리스마스 카드 만들기</h3>
-<p><b>크리스마스 카드</b>는 앞면에 색칠할 그림(트리, 눈사람, 선물 상자, 양말)과 속이 빈 'Merry Christmas' 글자가 있고, 안쪽에 받는 사람과 하고 싶은 말을 쓰는 줄이 있습니다. '접는 카드'는 A4 한 장을 두 번 접어 만들고, '작은 카드 4장'은 한 장에 카드 네 장이 나와 오려서 반 친구들에게 나눠 주기 좋습니다. 받는 사람에 '선생님, 지우, 하은'처럼 쉼표로 이름을 넣으면 이름마다 카드가 한 장씩 만들어지고, '문구 예시'에서 선생님께, 친구에게, 할머니 할아버지께, 엄마 아빠께 쓰는 짧은 말을 골라 흐린 글씨로 따라 쓰게 할 수 있습니다. 앞면을 '빈 칸'으로 고르면 아이가 직접 그림을 그립니다.</p>
+<p><b>크리스마스 카드</b>는 앞면에 색칠할 그림(트리, 눈사람, 선물 상자, 양말)과 속이 빈 'Merry Christmas' 글자가 있고, 안쪽에 받는 사람과 하고 싶은 말을 쓰는 줄이 있습니다. '접는 카드'는 A4 한 장을 두 번 접어 만들고, '작은 카드 4장'은 한 장에 카드 네 장이 나와 오려서 반 친구들에게 나눠 주기 좋습니다. 반 친구들에게 구디백을 돌릴 때는 '구디백 이름표 8장'을 고르세요. 'To. 친구 이름, From. 우리 아이 이름'이 적힌 이름표가 한 장에 여덟 개 나오고, 왼쪽 위 동그라미에 구멍을 뚫어 끈으로 봉투에 달면 됩니다. 받는 사람에 '선생님, 지우, 하은'처럼 쉼표로 이름을 넣으면 이름마다 카드가 한 장씩 만들어지고, '문구 예시'에서 선생님께, 친구에게, 할머니 할아버지께, 엄마 아빠께 쓰는 짧은 말을 골라 흐린 글씨로 따라 쓰게 할 수 있습니다. 앞면을 '빈 칸'으로 고르면 아이가 직접 그림을 그립니다.</p>
 <h3>나이에 맞는 줄 간격</h3>
 <p>5, 6세는 '넓게(12mm)', 7세와 1학년은 '보통(10mm)', 2학년 이상은 '좁게(8mm)'가 알맞습니다. 아직 글씨를 못 쓰는 아이는 선물 칸에 그림만 그리고, 하고 싶은 말은 아이가 말하는 것을 엄마 아빠가 받아 적어 주어도 충분합니다.</p>
 <h3>편지는 다섯 덩어리면 충분해요</h3>
@@ -335,7 +363,7 @@ WS.init({
 <p>흐린 글씨는 연한 회색으로 나와 아이가 위에 진하게 덧쓰기 좋습니다. 잉크를 아끼고 싶다면 테두리를 '무늬 없음'으로 고르세요. 접는 카드는 일반 A4보다 조금 두꺼운 종이에 뽑으면 접은 모양이 반듯하게 유지됩니다. 편지 봉투가 없다면 편지지를 세 번 접어 테이프로 붙이고 받는 사람 이름을 겉에 적어 주세요.</p>
 <h3>함께 쓰면 좋은 크리스마스 도안</h3>
 <p>크리스마스까지 남은 날을 세는 <a href="/calendar.html">12월 달력</a>, 산타가 선물을 찾아가는 <a href="/maze.html?shape=tree&hero=santa">크리스마스 트리 미로</a>, <a href="/coloring.html">크리스마스 색칠공부</a>도 함께 써 보세요. 한 해 동안 잘한 일을 모으고 싶다면 <a href="/sticker-chart.html">칭찬 스티커판</a>을 붙여 두어도 좋습니다.</p>
-</article><section class="faq"><h2>자주 묻는 질문</h2><details><summary>크리스마스 카드는 어떻게 접나요?</summary><p>종류에서 &#x27;크리스마스 카드&#x27;, 카드 모양에서 &#x27;접는 카드&#x27;를 고르면 A4 한 장에 앞면, 뒷면, 안쪽 두 쪽이 함께 나옵니다. 그림이 바깥으로 오게 가로로 반 접고, 글씨 칸이 안으로 들어가게 한 번 더 접으면 손바닥만 한 카드가 됩니다. 반 친구들에게 돌릴 때는 &#x27;작은 카드 4장&#x27;을 골라 오려 쓰고, 받는 사람에 이름을 쉼표로 넣으면 이름마다 한 장씩 만들어집니다.</p></details><details><summary>산타 답장은 어떻게 만드나요?</summary><p>종류에서 &#x27;산타 할아버지 답장&#x27;을 고르고 아이 이름과 답장 내용을 넣으면 손글씨 글꼴로 적힌 답장이 만들어집니다. &#x27;답장 예시&#x27;에서 문장을 골라 고쳐 써도 되고, 내용을 비워 두고 인쇄해 엄마 아빠가 직접 손으로 써도 됩니다. 북극 우체국 도장 그림이 함께 찍혀 나옵니다.</p></details><details><summary>글씨를 아직 못 쓰는 아이도 쓸 수 있나요?</summary><p>네. 받고 싶은 선물 칸은 그림으로 그리면 되고, 선물 이름과 하고 싶은 말을 미리 넣으면 흐린 글씨로 적혀 아이가 위에 따라 쓸 수 있습니다. 5, 6세는 줄 간격을 &#x27;넓게&#x27;로 고르세요.</p></details><details><summary>입력한 이름과 내용은 저장되나요?</summary><p>이름, 선물 이름, 편지 내용은 내 브라우저 안에서만 편지지를 그리는 데 쓰입니다. 서버로 전송되지 않고, 링크 공유에도 담기지 않습니다.</p></details></section><section class="more"><h2>다른 학습지</h2><div class="grid"><a class="card c4" href="/wongoji.html" data-slug="wongoji" data-k="원고지 양식 만들기 200, 400자, 내 글 넣어 인쇄"><i class="ic">📝</i><span class="tx"><b>원고지 양식 만들기</b><span>200, 400자, 내 글 넣어 인쇄</span></span></a><a class="card c4" href="/notebook.html" data-slug="notebook" data-k="공책 양식 만들기 영어노트, 깍두기, 모눈, 줄노트"><i class="ic">📓</i><span class="tx"><b>공책 양식 만들기</b><span>영어노트, 깍두기, 모눈, 줄노트</span></span></a><a class="card c4" href="/maze.html" data-slug="maze" data-k="미로찾기 도안 난이도, 모양별 새 미로 + 정답"><i class="ic">🌀</i><span class="tx"><b>미로찾기 도안</b><span>난이도, 모양별 새 미로 + 정답</span></span></a><a class="card c4" href="/picture-diary.html" data-slug="picture-diary" data-k="그림일기 양식 날짜, 날씨, 그림 칸, 8~15칸"><i class="ic">🖍️</i><span class="tx"><b>그림일기 양식</b><span>날짜, 날씨, 그림 칸, 8~15칸</span></span></a><a class="card c4" href="/hidden-pictures.html" data-slug="hidden-pictures" data-k="숨은그림찾기 도안 주제와 난이도를 골라 인쇄, 정답지 포함"><i class="ic">🔎</i><span class="tx"><b>숨은그림찾기 도안</b><span>주제와 난이도를 골라 인쇄, 정답지 포함</span></span></a><a class="card c4" href="/sudoku.html" data-slug="sudoku" data-k="어린이 스도쿠 4칸, 6칸, 그림 스도쿠 + 정답"><i class="ic">🔲</i><span class="tx"><b>어린이 스도쿠</b><span>4칸, 6칸, 그림 스도쿠 + 정답</span></span></a></div></section><p class="updated">업데이트: 2026-11-29</p></main><footer class="foot"><div class="wrap">
+</article><section class="faq"><h2>자주 묻는 질문</h2><details><summary>크리스마스 카드는 어떻게 접나요?</summary><p>종류에서 &#x27;크리스마스 카드&#x27;, 카드 모양에서 &#x27;접는 카드&#x27;를 고르면 A4 한 장에 앞면, 뒷면, 안쪽 두 쪽이 함께 나옵니다. 그림이 바깥으로 오게 가로로 반 접고, 글씨 칸이 안으로 들어가게 한 번 더 접으면 손바닥만 한 카드가 됩니다. 반 친구들에게 돌릴 때는 &#x27;작은 카드 4장&#x27;을 골라 오려 쓰고, 받는 사람에 이름을 쉼표로 넣으면 이름마다 한 장씩 만들어집니다.</p></details><details><summary>산타 답장은 어떻게 만드나요?</summary><p>종류에서 &#x27;산타 할아버지 답장&#x27;을 고르고 아이 이름과 답장 내용을 넣으면 손글씨 글꼴로 적힌 답장이 만들어집니다. &#x27;답장 예시&#x27;에서 문장을 골라 고쳐 써도 되고, 내용을 비워 두고 인쇄해 엄마 아빠가 직접 손으로 써도 됩니다. 북극 우체국 도장 그림이 함께 찍혀 나옵니다.</p></details><details><summary>글씨를 아직 못 쓰는 아이도 쓸 수 있나요?</summary><p>네. 받고 싶은 선물 칸은 그림으로 그리면 되고, 선물 이름과 하고 싶은 말을 미리 넣으면 흐린 글씨로 적혀 아이가 위에 따라 쓸 수 있습니다. 5, 6세는 줄 간격을 &#x27;넓게&#x27;로 고르세요.</p></details><details><summary>입력한 이름과 내용은 저장되나요?</summary><p>이름, 선물 이름, 편지 내용은 내 브라우저 안에서만 편지지를 그리는 데 쓰입니다. 서버로 전송되지 않고, 링크 공유에도 담기지 않습니다.</p></details></section><section class="more"><h2>다른 학습지</h2><div class="grid"><a class="card c4" href="/wongoji.html" data-slug="wongoji" data-k="원고지 양식 만들기 200, 400자, 내 글 넣어 인쇄"><i class="ic">📝</i><span class="tx"><b>원고지 양식 만들기</b><span>200, 400자, 내 글 넣어 인쇄</span></span></a><a class="card c4" href="/notebook.html" data-slug="notebook" data-k="공책 양식 만들기 영어노트, 깍두기, 모눈, 줄노트"><i class="ic">📓</i><span class="tx"><b>공책 양식 만들기</b><span>영어노트, 깍두기, 모눈, 줄노트</span></span></a><a class="card c4" href="/maze.html" data-slug="maze" data-k="미로찾기 도안 난이도, 모양별 새 미로 + 정답"><i class="ic">🌀</i><span class="tx"><b>미로찾기 도안</b><span>난이도, 모양별 새 미로 + 정답</span></span></a><a class="card c4" href="/picture-diary.html" data-slug="picture-diary" data-k="그림일기 양식 날짜, 날씨, 그림 칸, 8~15칸"><i class="ic">🖍️</i><span class="tx"><b>그림일기 양식</b><span>날짜, 날씨, 그림 칸, 8~15칸</span></span></a><a class="card c4" href="/hidden-pictures.html" data-slug="hidden-pictures" data-k="숨은그림찾기 도안 주제와 난이도를 골라 인쇄, 정답지 포함"><i class="ic">🔎</i><span class="tx"><b>숨은그림찾기 도안</b><span>주제와 난이도를 골라 인쇄, 정답지 포함</span></span></a><a class="card c4" href="/sudoku.html" data-slug="sudoku" data-k="어린이 스도쿠 4칸, 6칸, 그림 스도쿠 + 정답"><i class="ic">🔲</i><span class="tx"><b>어린이 스도쿠</b><span>4칸, 6칸, 그림 스도쿠 + 정답</span></span></a></div></section><p class="updated">업데이트: 2026-12-02</p></main><footer class="foot"><div class="wrap">
 <nav><a href="/guide/">부모님 가이드</a><a href="https://blog.naver.com/bestway24" target="_blank" rel="noopener" data-go="blog">집쌤 블로그</a><a href="/about.html">소개</a><a href="/privacy.html">개인정보처리방침</a><a href="/terms.html">이용약관</a><a href="/contact.html">고객센터</a></nav>
 <p class="biz">광고, 협업 문의: <a href="mailto:k20456695@gmail.com">k20456695@gmail.com</a></p>
 <p>© 2026 집쌤. 모든 학습지는 직접 만든 문제이며 가정과 학교에서 자유롭게 인쇄해 쓸 수 있습니다.</p>
