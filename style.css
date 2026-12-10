@@ -261,3 +261,16 @@ button.lite:active{box-shadow:0 1px 0 var(--line)}
 .bmtip .x{all:unset;margin-left:8px;padding:0 4px;font-size:16px;cursor:pointer;color:#868e96}
 .bmtip .inst{margin-left:6px;padding:4px 12px;border:0;border-radius:999px;background:#19c26b;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 @media print{.bmtip{display:none}}
+
+/* 12-09 시안: 첫 화면 정리(하늘 낮추고, 많이 뽑는 학습지를 실제 종이 모습으로) */
+.hero{padding:24px 0 66px}.hero p{margin:4px 0 16px}.mascot{width:76px;height:76px}.hill{height:54px}.chips{margin-top:16px}
+.best .sub{margin:-6px 0 14px;color:var(--sub);font-size:15px}
+.shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.pcard{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--ink);text-align:center}
+.pcard .pv{display:block;aspect-ratio:420/594;background:#fff;border:3px solid var(--ks);border-radius:16px;overflow:hidden;box-shadow:0 5px 0 var(--ks);transition:transform .15s,box-shadow .15s,border-color .15s}
+.pcard img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.pcard b{font-family:var(--fun);font-weight:400;font-size:17px;line-height:1.3}
+.pcard:hover .pv{transform:translateY(-4px) rotate(-.8deg);border-color:var(--k);box-shadow:0 9px 0 var(--k)}
+.srch #best{display:none}
+@media (max-width:640px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pcard b{font-size:15px}.hero{padding:14px 0 52px}.mascot{width:56px;height:56px}.hill{height:44px}.chips{margin-top:12px}}
+.pcard small{color:var(--sub);font-size:13px;line-height:1.35;margin-top:-2px}
