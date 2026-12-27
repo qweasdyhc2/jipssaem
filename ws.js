@@ -209,7 +209,7 @@ const WS = (() => {
       if (pb) pb.onclick = () => savePdf(pb);
       // 단축키, 브라우저 메뉴로 인쇄한 경우는 따로 셈
       window.addEventListener('beforeprint', () => { if (!byButton) track('print_browser'); });
-      window.addEventListener('afterprint', () => { if (byButton) bookmarkTip(); byButton = false; });
+      window.addEventListener('afterprint', () => { if (byButton && !bookmarkTip()) acaTip(); byButton = false; });
       const sh = document.getElementById('share');
       if (sh) sh.onclick = share;
       const ia = document.getElementById('inapp');
@@ -240,6 +240,20 @@ const WS = (() => {
       document.body.appendChild(d);
       setTimeout(() => d.remove(), ib ? 20000 : 12000);
       track('bookmark_tip', { mobile: mob ? 1 : 0, install: ib ? 1 : 0 });
+      return true;
+    };
+    // 강의로 잇기(12-25): 즐겨찾기 안내가 안 뜬 인쇄 뒤에만, 한 브라우저에 30일에 한 번. build.py의 BRIDGE가 켜졌을 때만 뜸
+    const acaTip = () => {
+      if (!window.JIP_ACA) return;
+      const K = 'jip_acatip', now = Date.now();
+      try { if (now - (+localStorage.getItem(K) || 0) < 30 * 864e5) return; localStorage.setItem(K, now); } catch (e) { return; }
+      const d = document.createElement('div');
+      d.className = 'bmtip';
+      d.innerHTML = '이 학습지 사이트는 AI 클로드에게 말로 시켜 만들었어요. <a href="https://claude-academy.app/?utm_source=jipssaem&utm_medium=site&utm_campaign=printtip" target="_blank" rel="noopener" data-go="academy-print"><b>만드는 법 1강(3분) 무료로 보기</b></a> <button type="button" class="x" aria-label="닫기">✕</button>';
+      d.querySelector('.x').onclick = () => d.remove();
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 15000);
+      track('aca_tip');
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   }
